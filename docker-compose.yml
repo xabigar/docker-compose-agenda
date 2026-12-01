@@ -1,3 +1,4 @@
+# Opción B: tres contenedores (front-end, back-end y MongoDB).
 services:
   frontend:
     build: ./frontend
@@ -11,15 +12,22 @@ services:
     ports:
       - "3000:3000"
     environment:
-      MONGODB_URI: mongodb://database:27017
+      MONGODB_URI: mongodb://database:27017/agenda
+      FRONTEND_URL: http://localhost:8080
+    volumes:
+      - imagenes:/app/public/images
     depends_on:
       - database
     restart: on-failure
 
   database:
     image: mongo:8
+    ports:
+      - "27017:27017"   # solo para mirar los datos o lanzar el seed desde tu ordenador
     volumes:
       - mongo-data:/data/db
+      - ./database/init:/docker-entrypoint-initdb.d
 
 volumes:
   mongo-data:
+  imagenes:

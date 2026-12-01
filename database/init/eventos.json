@@ -1,0 +1,5 @@
+[
+  { "titulo": "Clase de Docker", "fecha": "2026-12-02", "imagen": "/images/docker.png" },
+  { "titulo": "Taller de MongoDB", "fecha": "2026-12-04", "imagen": "/images/mongodb.png" },
+  { "titulo": "API con Express", "fecha": "2026-12-09", "imagen": "/images/node.png" }
+]

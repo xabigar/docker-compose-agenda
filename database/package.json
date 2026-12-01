@@ -1,0 +1,8 @@
+{
+  "name": "agenda-database",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "seed": "node seed.js"
+  }
+}

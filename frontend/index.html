@@ -9,11 +9,12 @@
 <body>
   <main>
     <h1>Agenda</h1>
-    <p class="nota">Front-end (puerto 8080) · back-end (puerto 3000) · MongoDB: tres contenedores con Docker Compose.</p>
+    <p class="nota">Front-end · back-end (Express) · MongoDB, con Docker Compose.</p>
 
     <form id="nuevo">
       <input name="titulo" placeholder="Título del evento" required>
       <input name="fecha" type="date" required>
+      <input name="imagen" type="file" accept="image/*">
       <button>Añadir</button>
     </form>
 

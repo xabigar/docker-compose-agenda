@@ -1,0 +1,28 @@
+# Opción A: dos contenedores. El back-end sirve también el front-end.
+# Uso: docker compose -f docker-compose.opcion-a.yml up --build
+services:
+  app:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.opcion-a
+    ports:
+      - "3000:3000"
+    environment:
+      MONGODB_URI: mongodb://database:27017/agenda
+    volumes:
+      - imagenes:/app/public/images
+    depends_on:
+      - database
+    restart: on-failure
+
+  database:
+    image: mongo:8
+    ports:
+      - "27017:27017"   # solo para mirar los datos o lanzar el seed desde tu ordenador
+    volumes:
+      - mongo-data:/data/db
+      - ./database/init:/docker-entrypoint-initdb.d
+
+volumes:
+  mongo-data:
+  imagenes:
