@@ -14,7 +14,7 @@ Solo necesitas Docker. No hace falta instalar Node ni MongoDB.
 ├── docker-compose.yml          opción B
 ├── docker-compose.opcion-a.yml opción A
 ├── .dockerignore               contexto de build de la opción A
-├── frontend/                   HTML, CSS y JS sin frameworks + Dockerfile (nginx)
+├── frontend/                   HTML, CSS y JS sin frameworks + Dockerfile (serve)
 ├── backend/                    Express + Mongoose + multer
 │   ├── server.js · db.js · models/Evento.js
 │   ├── public/images/          imágenes por defecto (y las que se suben)
@@ -38,8 +38,19 @@ Para cambiar de opción, para antes la otra con `docker compose down` (o `-f doc
 
 ### 1. El front-end en su propio contenedor (opción B)
 
-`frontend/Dockerfile` son dos líneas: la imagen oficial de nginx y los ficheros copiados a su carpeta.
-No hace falta configurar nada más. En el compose, `8080:80`: nginx escucha en el 80 dentro del contenedor.
+`frontend/Dockerfile` parte de la misma imagen de Node que el back-end, instala
+[`serve`](https://www.npmjs.com/package/serve) (un servidor de ficheros estáticos) y lo arranca en el puerto 8080:
+
+```dockerfile
+FROM node:22-alpine
+RUN npm install -g serve@14.2.8
+WORKDIR /app
+COPY . .
+CMD ["serve", "-l", "8080"]
+```
+
+No hace falta configurar nada más. En el compose, `8080:8080`: el mismo puerto dentro y fuera.
+Sin Docker, lo mismo se lanza con `npx serve -l 8080` dentro de `frontend/`.
 
 El JavaScript se ejecuta **en el navegador**, así que llama al back-end por su puerto publicado
 (`http://localhost:3000`), no por el nombre del servicio. Como front-end y back-end están en orígenes
