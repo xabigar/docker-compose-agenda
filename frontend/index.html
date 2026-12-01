@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agenda</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <h1>Agenda</h1>
+    <p class="nota">Front-end (puerto 8080) · back-end (puerto 3000) · MongoDB: tres contenedores con Docker Compose.</p>
+
+    <form id="nuevo">
+      <input name="titulo" placeholder="Título del evento" required>
+      <input name="fecha" type="date" required>
+      <button>Añadir</button>
+    </form>
+
+    <p id="estado"></p>
+    <ul id="lista"></ul>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
