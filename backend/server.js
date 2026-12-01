@@ -26,11 +26,6 @@ app.use(cors({ origin: FRONTEND_URL }));
 app.use(express.json());
 app.use('/images', express.static(IMAGENES));
 
-// Opción A: el back-end sirve también el front-end (FRONTEND_DIR lo define su Dockerfile).
-if (process.env.FRONTEND_DIR) {
-  app.use(express.static(process.env.FRONTEND_DIR));
-}
-
 app.get('/api/eventos', async (req, res) => {
   res.json(await Evento.find({}, { _id: 0 }).sort({ fecha: 1 }));
 });

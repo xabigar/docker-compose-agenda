@@ -1,42 +1,40 @@
-# Agenda con Docker Compose: front-end, back-end y MongoDB
+# Agenda con Docker Compose: front-end, back-end y MongoDB (opción B)
 
-Una aplicación mínima (una agenda de eventos con imagen) preparada para Docker de las dos formas posibles:
+Una aplicación mínima (una agenda de eventos con imagen) en **tres contenedores**, cada uno con su puerto:
 
-| | Opción A: lo sirve Express | Opción B: servicio propio |
+| Servicio | Qué es | Puerto en tu ordenador |
 | --- | --- | --- |
-| Contenedores | `app` (back-end + front-end) y `database` | `frontend`, `backend` y `database` |
-| Fichero | `docker-compose.opcion-a.yml` | `docker-compose.yml` |
-| Abrir | <http://localhost:3000> | <http://localhost:8080> |
+| `frontend` | HTML, CSS y JS sin frameworks, servidos con `serve` | `8080` |
+| `backend` | API con Express, Mongoose y subida de imágenes | `3000` |
+| `database` | MongoDB, con los datos en el volumen `mongo-data` | `27017` |
+
+Si preferís que Express sirva también el front-end, en dos contenedores y un solo puerto (opción A),
+usad la plantilla [docker-agenda-un-servidor](https://github.com/xabigar/docker-agenda-un-servidor).
 
 Solo necesitas Docker. No hace falta instalar Node ni MongoDB.
 
 ```
-├── docker-compose.yml          opción B
-├── docker-compose.opcion-a.yml opción A
-├── .dockerignore               contexto de build de la opción A
-├── frontend/                   HTML, CSS y JS sin frameworks + Dockerfile (serve)
-├── backend/                    Express + Mongoose + multer
+├── docker-compose.yml
+├── frontend/            HTML, CSS y JS + Dockerfile (serve)
+├── backend/             Express + Mongoose + multer + Dockerfile
 │   ├── server.js · db.js · models/Evento.js
-│   ├── public/images/          imágenes por defecto (y las que se suben)
-│   ├── Dockerfile              opción B (contexto: backend/)
-│   └── Dockerfile.opcion-a     opción A (contexto: la raíz)
-└── database/                   lo que prepara los datos, nunca la aplicación
-    ├── init/                   scripts que MongoDB ejecuta la primera vez + eventos.json
-    └── seed.js                 carga manual desde tu ordenador
+│   └── public/images/   imágenes por defecto (y las que se suben)
+└── database/            lo que prepara los datos, nunca la aplicación
+    ├── init/            scripts que MongoDB ejecuta la primera vez + eventos.json
+    └── seed.js          carga manual desde tu ordenador
 ```
 
 ## Arrancar
 
 ```bash
-docker compose up --build                              # opción B
-docker compose -f docker-compose.opcion-a.yml up --build   # opción A
+docker compose up --build
 ```
 
-Para cambiar de opción, para antes la otra con `docker compose down` (o `-f docker-compose.opcion-a.yml down`).
+Abre <http://localhost:8080>, añade eventos (con imagen, si quieres) y recarga la página.
 
-## Las cuatro piezas que hay que entender
+## Las piezas que hay que entender
 
-### 1. El front-end en su propio contenedor (opción B)
+### 1. El front-end en su propio contenedor
 
 `frontend/Dockerfile` parte de la misma imagen de Node que el back-end, instala
 [`serve`](https://www.npmjs.com/package/serve) (un servidor de ficheros estáticos) y lo arranca en el puerto 8080:
@@ -49,51 +47,32 @@ COPY . .
 CMD ["serve", "-l", "8080"]
 ```
 
-No hace falta configurar nada más. En el compose, `8080:8080`: el mismo puerto dentro y fuera.
-Sin Docker, lo mismo se lanza con `npx serve -l 8080` dentro de `frontend/`.
+No hace falta configurar nada más. Sin Docker, lo mismo se lanza con `npx serve -l 8080` dentro de `frontend/`.
 
-El JavaScript se ejecuta **en el navegador**, así que llama al back-end por su puerto publicado
-(`http://localhost:3000`), no por el nombre del servicio. Como front-end y back-end están en orígenes
-distintos, el back-end activa CORS para la dirección de `FRONTEND_URL` (ver `docker-compose.yml`).
+### 2. Quién habla con quién
 
-### 2. El front-end dentro del back-end (opción A): el contexto de build
+| Desde | Hacia | Dirección | Por qué |
+| --- | --- | --- | --- |
+| Tu navegador | front-end | `localhost:8080` | El puerto publicado del contenedor `frontend` |
+| Tu navegador (`app.js`) | back-end | `localhost:3000` | El JavaScript se ejecuta en tu ordenador, no en el contenedor |
+| back-end | MongoDB | `database:27017` | Dentro de la red de Compose, cada servicio se llama por su nombre |
 
-El Dockerfile de la opción A necesita copiar `backend/` **y** `frontend/`. Docker solo puede copiar lo que
-está dentro del **contexto de build**, así que `COPY ../frontend` no funciona. La solución:
-
-```yaml
-app:
-  build:
-    context: .                           # la raíz del proyecto
-    dockerfile: backend/Dockerfile.opcion-a
-```
-
-Dentro de ese Dockerfile las rutas son relativas a la raíz (`COPY backend/ ./`, `COPY frontend/ ./frontend/`),
-y el `.dockerignore` que cuenta es el de la raíz. Express sirve el front-end con `express.static`, todo va
-en un solo origen y CORS no hace falta.
+Como front-end y back-end están en orígenes distintos (`:8080` y `:3000`), el back-end activa CORS para la
+dirección de `FRONTEND_URL`, definida en `docker-compose.yml`.
 
 ### 3. Ficheros subidos: otro volumen
 
-Las imágenes que se suben se guardan en `/app/public/images`, dentro del contenedor. Sin volumen se perderían
-al recrearlo (por ejemplo, con cada `--build`). Por eso:
-
-```yaml
-volumes:
-  - imagenes:/app/public/images
-```
-
-La primera vez, Docker rellena el volumen vacío con lo que ya trae la imagen en esa carpeta (las imágenes por
-defecto). A partir de ahí, lo subido se conserva aunque borres el contenedor.
+Las imágenes que se suben se guardan en `/app/public/images`. El volumen `imagenes` hace que no se pierdan al
+recrear el contenedor (por ejemplo, con cada `--build`). La primera vez, Docker lo rellena con las imágenes que
+ya trae la imagen.
 
 ### 4. Cargar los datos iniciales: dos caminos
 
-**Automático.** `database/init/` se monta en `/docker-entrypoint-initdb.d`: MongoDB ejecuta sus `.js` y `.sh`
-la primera vez, cuando su volumen está vacío. `01-indices.js` crea el índice único y `02-datos.js` carga
-`eventos.json`. Al arrancar verás `Cargados 3 eventos` en `docker compose logs database`.
-Para que se repitan: `docker compose down -v` y volver a arrancar.
+**Automático.** `database/init/` se monta en `/docker-entrypoint-initdb.d`: MongoDB ejecuta sus scripts la primera
+vez, cuando su volumen está vacío, y carga `eventos.json`. Verás `Cargados 3 eventos` en `docker compose logs database`.
 
-**Manual, desde tu ordenador.** `database/seed.js` reutiliza el modelo de Mongoose del back-end y se conecta
-al puerto publicado `localhost:27017`. Se puede ejecutar las veces que quieras: no duplica.
+**Manual, desde tu ordenador**, con el modelo de Mongoose del back-end y el puerto publicado `27017`.
+Se puede ejecutar las veces que quieras: no duplica.
 
 ```bash
 npm install --prefix backend
@@ -112,16 +91,16 @@ docker volume ls
 ## Parar
 
 ```bash
-docker compose down      # borra los contenedores; los volúmenes (datos e imágenes) se conservan
+docker compose down      # borra los contenedores; datos e imágenes se conservan
 docker compose down -v   # borra también los volúmenes: vuelve todo al estado inicial
 ```
 
-Si cambias el código, `docker compose up --build`: sin `--build` se reutilizan las imágenes anteriores.
+Si cambias el código, `docker compose up --build`.
 
 ## Sin Docker
 
-Con MongoDB en `localhost:27017`: copia `backend/.env.example` como `backend/.env`, y luego
-`npm install --prefix backend` y `npm run dev --prefix backend`.
+Con MongoDB en `localhost:27017`: copia `backend/.env.example` como `backend/.env`; luego
+`npm install --prefix backend`, `npm run dev --prefix backend` y, en otra terminal, `npx serve -l 8080 frontend`.
 
 ## Si algo falla
 
@@ -131,4 +110,3 @@ Con MongoDB en `localhost:27017`: copia `backend/.env.example` como `backend/.en
 | La web dice «No se puede conectar con el back-end» | El back-end no está en marcha | `docker compose logs backend` |
 | Error de CORS en la consola del navegador | El front-end no está en `FRONTEND_URL` | Ábrelo en `http://localhost:8080` o cambia `FRONTEND_URL` |
 | No aparecen los eventos iniciales | El volumen ya existía: el init no se repite | `docker compose down -v` o `node database/seed.js` |
-| `COPY failed: … not found` en la opción A | Falta `context: .` en el compose | Revisa el bloque `build` |

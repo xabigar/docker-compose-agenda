@@ -1,7 +1,0 @@
-# Para la opción A, cuyo contexto de build es esta carpeta.
-**/node_modules
-**/.env
-.git
-database
-frontend/Dockerfile
-frontend/.dockerignore

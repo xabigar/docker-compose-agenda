@@ -1,6 +1,5 @@
 // El JavaScript se ejecuta en el navegador: llega al back-end por su puerto publicado,
-// no por el nombre del servicio. En la opción A la página la sirve el propio back-end
-// desde este mismo origen, así que la misma URL también funciona.
+// no por el nombre del servicio.
 const BACKEND = 'http://localhost:3000';
 const API = `${BACKEND}/api/eventos`;
 
