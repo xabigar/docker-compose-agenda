@@ -1,6 +1,10 @@
 // El JavaScript se ejecuta en el navegador: llega al back-end por su puerto publicado,
 // no por el nombre del servicio.
-const BACKEND = 'http://localhost:3000';
+// En Codespaces, "localhost" es tu propio ordenador, no el codespace: hay que usar
+// la URL reenviada del puerto 3000 en vez de localhost:3000.
+const BACKEND = location.hostname.endsWith('.app.github.dev')
+  ? `${location.protocol}//${location.hostname.replace(/-\d+\.app\.github\.dev$/, '-3000.app.github.dev')}`
+  : 'http://localhost:3000';
 const API = `${BACKEND}/api/eventos`;
 
 const lista = document.querySelector('#lista');

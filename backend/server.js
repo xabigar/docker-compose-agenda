@@ -22,7 +22,12 @@ const subida = multer({
 await conectar();
 
 const app = express();
-app.use(cors({ origin: FRONTEND_URL }));
+app.use(cors({
+  origin: (origin, cb) => {
+    const esCodespaces = origin && new URL(origin).hostname.endsWith('.app.github.dev');
+    cb(null, !origin || origin === FRONTEND_URL || esCodespaces);
+  },
+}));
 app.use(express.json());
 app.use('/images', express.static(IMAGENES));
 
